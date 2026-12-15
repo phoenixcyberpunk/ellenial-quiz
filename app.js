@@ -153,10 +153,6 @@
     if (old === 'dark' || old === 'light') { if (window.EllenialTheme && EllenialTheme.get() === 'auto') EllenialTheme.set(old); }
     if (old !== null) store('eq:theme', null);
   }
-  function themeButton() {
-    if (!window.EllenialTheme) return null;
-    return EllenialTheme.control({ label: tx('Tema'), labels: { auto: tx('Auto'), light: tx('Ljust'), dark: tx('Mörkt') } });
-  }
 
   /* ---------------- base64url + crypto (the only crypto in this app) ---------------- */
 
@@ -377,25 +373,30 @@
     window.scrollTo(0, 0);
     render();
   }
-  // withTheme false where the page has the shared footer: the theme switch lives there (Ellen, 9 Nov)
-  function brandHead(noTheme) {
-    return h('div', { class: 'bar' },
-      h('a', { class: 'brand', href: '/', onclick: function (e) { e.preventDefault(); go('home'); } },
-        h('img', { src: '/icons/icon-192.png', alt: '' }), h('span', { class: 'brand-name' }, h('span', { class: 'ellenial-eyebrow', text: 'Ellenial' }), 'Quiz')),
-      h('div', { class: 'bar-right' }, noTheme ? langButton() : themeButton(), helpButton()));
+  // Two rows, the same in every Ellenial app (Ellen, 8–15 Dec 2026): icon, "Ellenial" and "Quiz" on top with a
+  // thin line under it; then ☰ settings (language + theme), Back on inner screens, and the "?" at the far right.
+  function brandLink() {
+    return h('a', { class: 'brand', href: '/', onclick: function (e) { e.preventDefault(); go('home'); } },
+      h('img', { src: '/icons/icon-192.png', alt: '' }), h('span', { class: 'brand-name' }, h('span', { class: 'ellenial-eyebrow', text: 'Ellenial' }), 'Quiz'));
   }
-  // SV | EN (Ellen, 25 Nov 2026): top right on the start page, and next to the theme switch in games
-  // (shared screen and phones). Switching re-renders in place, never reloads, so a running game survives.
-  // Same look as the theme switch; selected = fill + bold + underline, not just colour.
-  function langButton() {
-    if (!window.EllenialLang) return null;
-    var cur = EllenialLang.lang;
-    function seg(code, label, name) {
-      return h('button', { type: 'button', class: 'theme-switch__btn', lang: code, 'aria-pressed': String(cur === code), 'aria-label': name,
-        onclick: function () { if (cur !== code) EllenialLang.set(code); } }, label);
-    }
-    return h('span', { class: 'theme-switch lang-switch', role: 'group', 'aria-label': cur === 'sv' ? 'Språk' : 'Language' },
-      seg('sv', 'SV', 'Svenska'), seg('en', 'EN', 'English'));
+  function brandHead() {
+    return h('header', { class: 'app-head' },
+      h('div', { class: 'es-row1' }, brandLink()),
+      h('div', { class: 'es-row2' }, settingsButton(), h('span', { class: 'es-push' }), helpButton()));
+  }
+  // The shared Ellenial ☰ (ellenial-settings.js): language first, then theme. Switching re-renders in place
+  // (ellenial-lang.js), so it works during a game too (Ellen, 25 Nov 2026).
+  function settingsButton() {
+    if (!window.EllenialSettings) return null;
+    return EllenialSettings.button({ label: tx('Inställningar'), onclick: function () {
+      EllenialSettings.open({
+        title: tx('Inställningar'), done: tx('Klar'), close: tx('Stäng'), saved: tx('Sparas bara på den här enheten.'),
+        lang: window.EllenialLang ? { label: tx('Språk'), hint: tx('Auto följer din telefon.'),
+          get: function () { return EllenialLang.saved || 'auto'; },
+          set: function (v) { if (v === 'auto') EllenialLang.clear(); else EllenialLang.set(v); } } : null,
+        theme: { label: tx('Tema'), labels: { auto: tx('Auto'), light: tx('Ljust'), dark: tx('Mörkt') }, hint: tx('Auto följer din telefon.') }
+      });
+    } });
   }
   if (window.EllenialLang && EllenialLang.onChange) EllenialLang.onChange(function () {
     // Keep scroll and whatever the person was doing; only the words change.
@@ -403,12 +404,14 @@
     var g = state.game; if (state.view === 'host' && g) updateStatus(g);
   });
   function backHead(title, onBack) {
-    // Grid: back + controls on top, title on its own row
-    // underneath so it isn't squeezed into "Så fun-ger-ar det" (Ellen, 26 Nov 2026).
-    return h('div', { class: 'bar backbar' },
-      h('button', { class: 'round', 'aria-label': tx('Tillbaka'), onclick: onBack || function () { go('home'); } }, icon('back')),
-      h('h1', { text: title }),
-      h('div', { class: 'bar-right' }, themeButton(), helpButton()));
+    // Header, then the title on its own row so it isn't squeezed into "Så fun-ger-ar det" (Ellen, 26 Nov 2026).
+    return h('div', { class: 'head-wrap' },
+      h('header', { class: 'app-head' },
+        h('div', { class: 'es-row1' }, brandLink()),
+        h('div', { class: 'es-row2' }, settingsButton(),
+          h('button', { class: 'round', 'aria-label': tx('Tillbaka'), onclick: onBack || function () { go('home'); } }, icon('back')),
+          h('span', { class: 'es-push' }), helpButton())),
+      h('h1', { class: 'page-title', text: title }));
   }
   // The shared Ellenial "?" (ellenial-help.js, decided 8 Nov 2026): help only when someone asks for it.
   // Every Ellenial app comes in Swedish and English (Ellen, 8 Nov): the help follows the language
@@ -483,7 +486,7 @@
     var mine = myQuizzes();
     var picker = pdfPicker(function (q) { go('opened', { quiz: q, source: 'pdf' }); });
     return h('div', { class: 'page' },
-      brandHead(true),
+      brandHead(),
       h('h1', { class: 'big', text: tx('Vad ska vi quizza om idag?') }),
       builtIn.map(function (q, i) {
         var n = q.questions.length, lq = loc(q);
@@ -516,8 +519,7 @@
             h('a', { href: 'https://ellenial.app', rel: 'noopener' }, tx('Ett Ellenial-verktyg')), ' · ',
             h('a', { href: 'https://github.com/phoenixcyberpunk/ellenial-quiz', rel: 'noopener' }, tx('GitHub')), ' · ',
             h('a', { href: 'https://ellenial.app/thanks', rel: 'noopener' }, tx('Tack')), ' · ',
-            h('a', { href: 'https://ellenial.app/' + (document.documentElement.lang === 'sv' ? 'sv/' : '') + 'feedback?app=quiz', rel: 'noopener' }, 'Feedback'))),
-        h('div', { class: 'ell-controls' }, themeButton())));
+            h('a', { href: 'https://ellenial.app/' + (document.documentElement.lang === 'sv' ? 'sv/' : '') + 'feedback?app=quiz', rel: 'noopener' }, 'Feedback')))));
   }
 
   function viewPrivacy() {
@@ -755,15 +757,15 @@
   }
 
   function stageTop(g, right) {
-    return h('div', { class: 'stage-top' },
-      h('div', { class: 'stage-brand' }, h('img', { src: '/icons/icon-192.png', alt: '' }),
+    return h('header', { class: 'stage-top app-head' },
+      h('div', { class: 'stage-brand es-row1' }, h('img', { src: '/icons/icon-192.png', alt: '' }),
         h('span', null, 'Quiz ', h('span', { class: 'quiz-name', text: '· ' + loc(g.quiz).name.toLowerCase() }))),
-      h('div', { class: 'stage-tools' },
+      h('div', { class: 'stage-tools es-row2' },
+        settingsButton(), h('span', { class: 'es-push' }),
         right || null,
         document.fullscreenEnabled ? h('button', { class: 'round', 'aria-label': tx('Helskärm'), onclick: function () {
           if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
-        } }, icon('full')) : null,
-        langButton(), themeButton()));
+        } }, icon('full')) : null));
   }
   function statusLine(g) {
     if (g.mode !== 'phones') return null;
@@ -1045,9 +1047,9 @@
   }
   function viewPlayer() {
     var ps = state.play;
-    var head = h('div', { class: 'bar player-bar' },
-      h('div', { class: 'brand' }, h('img', { src: '/icons/icon-192.png', alt: 'Quiz · Ellenial' }), h('span', { class: 'brand-name' }, h('span', { class: 'ellenial-eyebrow', text: 'Ellenial' }), 'Quiz')),
-      h('div', { class: 'bar-right' }, langButton(), themeButton()));
+    var head = h('header', { class: 'app-head player-bar' },
+      h('div', { class: 'es-row1' }, h('div', { class: 'brand' }, h('img', { src: '/icons/icon-192.png', alt: 'Quiz · Ellenial' }), h('span', { class: 'brand-name' }, h('span', { class: 'ellenial-eyebrow', text: 'Ellenial' }), 'Quiz'))),
+      h('div', { class: 'es-row2' }, settingsButton()));
     if (ps.ended) {
       return h('div', { class: 'page' }, head,
         h('div', { class: 'big-msg' }, h('h2', { text: tx('Tack för att du spelade!') }), h('p', { text: tx('Quizet är slut. Inget av det sparas.') })),

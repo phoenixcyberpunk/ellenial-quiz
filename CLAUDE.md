@@ -96,3 +96,7 @@ Read this first in every session. Swedish-language quiz app under **Ellenial**. 
 - 2026-10-30: v1 built, tested locally (Playwright) and live, deployed to quiz.ellenial.app (Vercel project `ellenial-quiz`, auto-deploys from `main`).
 - 2026-10-30 evening: Ellen's own test round worked. Listed in the ellenial.app library as "Early alpha" (icon `site/icons/quiz.png` in the ellenial repo).
 - 2026-11-08: English added on branch `i18n` (preview); Ellen said go 8 Nov 22:01 with no changes, merged to `main` and live.
+
+## Same place for every control (Ellen, 8–15 Dec 2026; mock-up "Ellenial controls", approved)
+- Replaces the SV | EN segment and the theme switch in the top bars and the start page footer. Header = two rows on every screen, shared screen and phones in a game included: icon + "Ellenial" + Quiz (thin `line` under it); then ☰ (Settings) first, Back on inner screens, the "?" at the far right (the shared screen keeps full screen on the right instead). Shared `ellenial-settings.js` + `.css` (copy unchanged); `ellenial-help.css` draws the "?" outlined like ☰.
+- Settings sheet: Language (Auto / Svenska / English) then Theme. Auto = `EllenialLang.clear()` (forgets `eq:lang`); `EllenialLang.saved` tells the sheet what's chosen. Still re-renders in place, so it works mid-game.

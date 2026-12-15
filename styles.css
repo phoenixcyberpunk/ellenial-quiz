@@ -398,3 +398,11 @@ textarea.input { resize: vertical; min-height: 70px; }
 .lang-switch { margin: 0; }
 /* Phones in a game: SV | EN + theme need the room on narrow phones, so the name steps aside (the icon stays, with alt text). */
 @media (max-width: 400px) { .player-bar .brand-name { display: none; } }
+
+/* Two-row header (8–15 Dec 2026): rows from ellenial-settings.css. Back sits after ☰; the title on its own row. */
+.app-head { display: flex; flex-direction: column; gap: 12px; }
+.es-row2 .round { margin-left: 0; }
+.head-wrap { display: flex; flex-direction: column; gap: 14px; }
+.page-title { margin: 0; font-family: var(--display); font-weight: 600; font-size: clamp(26px, 8vw, 32px); line-height: 1.15; overflow-wrap: break-word; hyphens: manual; }
+.stage-top.app-head { flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; }
+.stage-top .es-row1 { align-self: stretch; }

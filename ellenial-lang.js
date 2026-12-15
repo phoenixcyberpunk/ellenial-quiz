@@ -37,6 +37,12 @@
     'Inget konto. Inget sparas hos mig.': 'No account. Nothing is saved with me.',
     'Egna quiz finns bara i PDF:en du laddar ner.': 'Your own quizzes live only in the PDF you download.',
     'Så fungerar det': 'How this works',
+    'Inställningar': 'Settings',
+    'Klar': 'Done',
+    'Stäng': 'Close',
+    'Språk': 'Language',
+    'Auto följer din telefon.': 'Auto follows your phone.',
+    'Sparas bara på den här enheten.': 'Saved on this device only.',
     'Öppen källkod': 'Open source',
     'Tillbaka': 'Back',
     'Tema': 'Theme',
@@ -320,6 +326,17 @@
     set: function (l) {
       if (l !== 'sv' && l !== 'en') return
       try { localStorage.setItem(KEY, l) } catch (e) {}
+      if (l === lang) return
+      lang = l
+      applyMeta()
+      listeners.forEach(function (f) { try { f(lang) } catch (e) {} })
+    },
+    // What's saved on this phone ('sv' | 'en'), or null when it follows the phone ("Auto" in Settings).
+    get saved() { return saved() },
+    // Back to Auto: forget the saved choice and follow the phone's language again (Settings, 15 Dec 2026).
+    clear: function () {
+      try { localStorage.removeItem(KEY) } catch (e) {}
+      var l = fromPhone()
       if (l === lang) return
       lang = l
       applyMeta()
